@@ -4,11 +4,33 @@ using UnityEditor;
 using UnityEngine;
 
 namespace Blueprinter {
+    // Only these two standalone batch entry points have no user-authored shaders.
+    public sealed class PlaceholderShaders : UnityEditor.Build.IPreprocessShaders {
+        public int callbackOrder => int.MaxValue;
+        public void OnProcessShader(Shader shader, UnityEditor.Rendering.ShaderSnippetData snippet,
+            System.Collections.Generic.IList<UnityEditor.Rendering.ShaderCompilerData> data) {
+            if (!LocalPipeline.PlaceholderBuild) return;
+            var platforms = new System.Collections.Generic.HashSet<UnityEditor.Rendering.ShaderCompilerPlatform>();
+            for (int i=data.Count-1; i>=0; --i)
+                if (!platforms.Add(data[i].shaderCompilerPlatform)) data.RemoveAt(i);
+        }
+    }
+
     public static class LocalPipeline {
         const string Game = @"D:\SteamLibrary\steamapps\common\Nuclear Option\NuclearOption.exe";
         const string Export = "D:/NukOpModding/Export035/ExportedProject/Assets";
         const string Output = "D:/NukOpModding/Builds";
         const string Mod = "Local035Probe";
+
+        // The game build of UniTask has no Editor startup hook. FixLayout runs in edit mode.
+        [InitializeOnLoadMethod]
+        static void InitializeEditorTasks() {
+            var helper = Type.GetType("Cysharp.Threading.Tasks.PlayerLoopHelper, UniTask", false);
+            if (helper == null || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var init = helper.GetMethod("Init", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (init != null) init.Invoke(null, null);
+        }
 
         public static void Assemblies() {
             if (!GameAssemblies.TryGetManagedFolder(Game, out var managed))
@@ -41,14 +63,21 @@ namespace Blueprinter {
             Debug.Log($"Probe: assets={paths.Length} prefabs={prefabs} unreadable={missing} missingScripts={scripts} missingRefs={refs} skippedValidation={skipped}");
             if (prefabs==0 || missing>0) throw new InvalidDataException("Check prefabs");
         }
-        public static void Bundle() { ModBuilder.BuildGameAssets(); }
+        internal static bool PlaceholderBuild;
+        public static void Bundle() {
+            PlaceholderBuild=true;
+            try { ModBuilder.BuildGameAssets(); }
+            finally { PlaceholderBuild=false; }
+        }
         public static void Test() {
             string folder = BlueprinterSettings.ModRootFolder + "/" + Mod;
             Directory.CreateDirectory(folder);
             File.WriteAllText(folder + "/Local035Probe.txt", "Local Unity 6 package test. No gameplay changes.");
             AssetDatabase.Refresh();
             Directory.CreateDirectory(Output);
-            ModBuilder.Build(Mod, Mod, "1.0.0", Output);
+            PlaceholderBuild=true;
+            try { ModBuilder.Build(Mod, Mod, "1.0.0", Output); }
+            finally { PlaceholderBuild=false; }
         }
     }
 }

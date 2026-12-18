@@ -14,10 +14,13 @@ The local Unity project lives at `D:\NukOpModding\Blueprinter`. Use `D:\Unity\Ed
 From ModSource in PowerShell 7 run one stage at a time, checking D:\NukOpModding\Logs after each. Assemblies is for a fresh project only. Blueprinter requires a three-component package version, so the game label 0.35 becomes 0.35.0.
 
 ```powershell
+./tools/Setup.ps1
 ./tools/Build.ps1 Compile
 ./tools/Build.ps1 Assemblies
+./tools/EditorCallback.ps1
 ./tools/Build.ps1 Compile
 ./tools/Build.ps1 Assets
+./tools/RepairAudio.ps1
 ./tools/Build.ps1 References
 ./tools/Build.ps1 Bundle
 ./tools/Build.ps1 Test
@@ -27,3 +30,15 @@ References refreshes the Op index, counts missing scripts, then calls the Editor
 
 For a real mod, create a unique folder in Assets/Blueprinter/Mods. Use Blueprinter > Mod Builder to select the folder, enter display name and semantic version, and build outside Assets. Keep _donotship locked. Re-export and repeat Project Setup when the game changes.
 
+
+## Unity 6 compatibility and local scope
+
+Run tools/Setup.ps1 against the pinned embedded Editor before opening the project. It installs LocalPipeline.cs and patches the importer and bundle file selection. The three additive terrain scenes are left on disk and excluded from asset-only bundles. The importer accepts the cockpit boot data, two referenced mission images, hints and the alternate spawn material. These resolved 33 missing references. BP_FILL_ONLY=1 is a one-off batch option for filling gaps in an existing import of the same export. Leave it unset for full imports.
+
+After importing assemblies and closing Unity, tools/EditorCallback.ps1 uses Unity's Mono.Cecil package on the generated Editor copy of UniTask.dll. It checks the original SHA-256 and renames only the invalid one-argument particle message that Unity ignores. The runtime DLL stays unchanged. The Editor startup hook invokes UniTask's initializer so that the Workshop UI layout code can schedule a continuation in edit mode. Repeat the callback step after reimporting assemblies for the same game build. Reassess both changes before a game upgrade.
+
+After a full Assets stage, close Unity and run tools/RepairAudio.ps1 before References. It repairs two zero size fields in 126 generated PCM WAV headers. No samples or GUIDs change. The raw export stays unchanged. AssetRipper reported 461 light and 19 decal layout mismatches plus one global settings read error. Successful reference checks do not establish visual fidelity for these components.
+
+The batch Bundle and Test entry points retain one shader variant per graphics platform per pass and shader stage to bound local cache compilation. The local cache is never shipped. Regular Mod Builder calls do not enable this filter. Rebuild normally if testing shaders or changing render settings. Batch launches request three Unity job workers. No system memory settings were changed.
+
+Validation covered 9,522 bundle inputs and all 985 prefabs. The final pass recorded zero missing scripts, unreadable prefabs, missing references or skipped validations. The Op index contains 16 aircraft, 208 weapons and 12 hangar units. Keep the full validation log local.
