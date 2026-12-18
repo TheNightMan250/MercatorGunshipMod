@@ -42,3 +42,9 @@ After a full Assets stage, close Unity and run tools/RepairAudio.ps1 before Refe
 The batch Bundle and Test entry points retain one shader variant per graphics platform per pass and shader stage to bound local cache compilation. The local cache is never shipped. Regular Mod Builder calls do not enable this filter. Rebuild normally if testing shaders or changing render settings. Batch launches request three Unity job workers. No system memory settings were changed.
 
 Validation covered 9,522 bundle inputs and all 985 prefabs. The final pass recorded zero missing scripts, unreadable prefabs, missing references or skipped validations. The Op index contains 16 aircraft, 208 weapons and 12 hangar units. Keep the full validation log local.
+
+## Local acceptance test on 18 December 2026
+
+Unity built _donotship (1,711,824,001 bytes) and Local035Probe_1.0.0.nobp (1,016 bytes). Its manifest contains only the probe text and generated patch manifest, with no dependencies. BepInEx-Test.log records Blueprinter 2.2.0 loading local035probe 1.0.0. Player-Test.log records Ready, a running Inverno Highlands free-flight session and a CargoJet1 spawn. Cockpit and taxi clearance were visible. The test package was moved out of plugins after exit. The build remains in D:\NukOpModding\Builds. An access error for Steam Workshop item 3382219608 appeared in the player log. No Workshop files were changed. Multiplayer, flight handling and custom gameplay operations were not tested.
+
+For future local work, search the locked references for CargoJet1 (C-75 Mercator) and QuadVTOL1 (VL-49 Tarantula). The latter references turret_76mm_SideMount and Gun76mm_Guided. The stock mount uses Turret, and both aircraft have WeaponManager. Runtime targeting on a custom Mercator has not been tested.
