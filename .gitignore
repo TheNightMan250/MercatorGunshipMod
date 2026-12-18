@@ -23,3 +23,5 @@
 **/*.nobp
 !/tools/RepairAudio.ps1
 !/tools/EditorCallback.ps1
+!/docs/
+!/docs/**/*.md
